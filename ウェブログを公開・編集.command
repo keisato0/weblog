@@ -87,7 +87,6 @@ while [ $i -lt 60 ]; do
     if [ "$3" = "success" ]; then
       echo "公開しました 🎉"
       echo "$SITE_URL"
-      notify "サイトを更新しました"
     else
       echo "ビルドに失敗しました。次のページで原因を確認してください:"
       echo "https://github.com/keisato0/weblog/actions"
