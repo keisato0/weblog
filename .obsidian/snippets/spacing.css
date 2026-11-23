@@ -49,18 +49,62 @@
 /* ------------------------------------------------------------
    画像の中央揃え（公開サイトの見た目に合わせる）
    ------------------------------------------------------------ */
-.markdown-source-view.mod-cm6 .image-embed,
+.markdown-source-view.mod-cm6 .cm-content .image-embed,
 .markdown-rendered .image-embed {
   display: block;
   width: fit-content;   /* Obsidian 本体の指定と同じ。これがあるので中身ではなく枠を寄せる */
   margin: 1.2em auto;   /* 本文の行間も含めた見た目で段落間より少し広く、上下同じ値に */
 }
 /* inline-flex のままだと、行の高さの分だけ画像の下に隙間ができる */
-.markdown-source-view.mod-cm6 .image-embed .image-wrapper {
+.markdown-source-view.mod-cm6 .cm-content .image-embed .image-wrapper {
   display: flex;
 }
 .markdown-source-view.mod-cm6 .cm-content img,
 .markdown-rendered img {
   display: block;
   margin-inline: auto;
+}
+/* 以上の写真の指定は本文の中（.cm-content）の写真だけに当てる。写真の「コード」ボタンを
+   押したときに本文の外に浮かんで出るプレビューは、Obsidian 本来の見た目のままにする */
+
+/* 写真の前後には、カーソル位置の目印として見えない画像（cm-widgetBuffer）が置かれる。
+   写真の枠を block にしたため、この目印がそれぞれ1行分の空の行を作り、写真の上下に
+   空行があるように見えていた。写真のある行では目印を出さない */
+.markdown-source-view.mod-cm6 .cm-content .cm-line:has(> .image-embed) > img.cm-widgetBuffer {
+  display: none !important;
+}
+/* 目印がないと写真の上の余白（margin）が行の外にはみ出し、編集画面（CodeMirror）が
+   行の高さを少なく数える。すると覚えている位置と表示がずれ、クリックした行より下の行が
+   選ばれる。flow-root にして余白を行の内側に収める */
+.markdown-source-view.mod-cm6 .cm-content .cm-line:has(> .image-embed) {
+  display: flow-root;
+}
+
+/* ------------------------------------------------------------
+   写真のキャプション（![キャプション](...) の [] の文字）
+   編集画面では写真ボタンのプラグイン（weblog-photos）が付ける
+   data-caption を、閲覧モードでは同じプラグインが置く文字を表示する
+   ------------------------------------------------------------ */
+.markdown-source-view.mod-cm6 .cm-content .image-embed[data-caption]::after,
+.markdown-rendered .weblog-caption {
+  display: block;
+  margin-top: 0.4em;
+  color: var(--text-muted);
+  font-size: 0.85em;
+  line-height: 1.6;
+  text-align: center;
+}
+.markdown-source-view.mod-cm6 .cm-content .image-embed[data-caption]::after {
+  content: attr(data-caption);
+}
+
+/* ------------------------------------------------------------
+   写真の記法を編集している間（「コード」ボタンを押したときなど）は写真を出さない
+   Obsidian は記法の下に写真を浮かべ（cm-image-reveal-tooltip）、その分の空きを
+   本文に作る（cm-image-reveal-gap / -spacer）。写真だけ隠すと空きが残るので両方消す
+   ------------------------------------------------------------ */
+.cm-tooltip.cm-image-reveal-tooltip,
+.markdown-source-view.mod-cm6 .cm-image-reveal-gap,
+.markdown-source-view.mod-cm6 .cm-image-reveal-spacer {
+  display: none !important;
 }

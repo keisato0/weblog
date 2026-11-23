@@ -11,6 +11,7 @@
 
 import html
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -105,6 +106,63 @@ class SiteRelativeImagesExtension(Extension):
         md.treeprocessors.register(SiteRelativeImages(md), "site_relative_images", 15)
 
 
+IMAGE_SIZE = re.compile(r"\d+(x\d+)?")
+
+
+def caption_of(alt):
+    """![キャプション](...) の [] の文字。Obsidian の大きさ指定（|300 など）は除く。"""
+    text, bar, size = alt.rpartition("|")
+    if bar and IMAGE_SIZE.fullmatch(size.strip()):
+        alt = text
+    alt = alt.strip()
+    return "" if IMAGE_SIZE.fullmatch(alt) else alt
+
+
+class PhotoCaptions(Treeprocessor):
+    """段落の中の写真を段落の外に出し、[] に文字があればキャプションを付ける。
+
+    写真の前後の文章はそれぞれ別の段落になる。
+    """
+
+    def run(self, root):
+        for parent in list(root.iter()):
+            for i in reversed(range(len(parent))):
+                p = parent[i]
+                if p.tag != "p" or p.find("img") is None:
+                    continue
+                blocks = [etree.Element("p")]
+                blocks[0].text = p.text
+                for child in list(p):
+                    if child.tag != "img":
+                        blocks[-1].append(child)
+                        continue
+                    rest = etree.Element("p")
+                    rest.text = child.tail
+                    child.tail = None
+                    blocks += [self.photo(child), rest]
+                parent.remove(p)
+                for block in reversed(blocks):
+                    if block.tag != "p" or (block.text or "").strip() or len(block):
+                        parent.insert(i, block)
+
+    @staticmethod
+    def photo(img):
+        caption = caption_of(img.get("alt", ""))
+        if not caption:
+            return img
+        figure = etree.Element("figure")
+        img.set("alt", "")   # 同じ文字を読み上げソフトが2回読まないよう、説明はキャプションに任せる
+        figure.append(img)
+        etree.SubElement(figure, "figcaption").text = caption
+        return figure
+
+
+class PhotoCaptionsExtension(Extension):
+    def extendMarkdown(self, md):
+        # 1行ずつの段落に分けた後に実行する
+        md.treeprocessors.register(PhotoCaptions(md), "photo_captions", 14)
+
+
 def git_first_committed_at(path):
     """そのファイルの最初のコミット日時（改名も追跡する）。git 管理外・未コミットなら None。"""
     try:
@@ -175,6 +233,7 @@ def build():
                 extensions=[
                     "extra", "sane_lists", "nl2br",
                     LinePerParagraphExtension(), SiteRelativeImagesExtension(),
+                    PhotoCaptionsExtension(),
                 ],
             ),
         })
