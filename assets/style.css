@@ -242,6 +242,40 @@ main {
   text-align: center;
 }
 
+/* 前後の写真へ移る矢印ボタン: 画面の左右の端、上下の中央に置く */
+.photo-viewer-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0 0 0.2em;   /* 文字の「‹」「›」は下寄りなので、見た目の中央に揃える */
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  font-family: system-ui, sans-serif;
+  font-size: 2.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.photo-viewer-nav:hover { background: rgba(0, 0, 0, 0.7); }
+
+.photo-viewer-nav:focus { outline: none; }
+
+.photo-viewer-nav:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+.photo-viewer-nav[hidden] { display: none; }
+
+.photo-viewer-prev { left: 0.75rem; }
+
+.photo-viewer-next { right: 0.75rem; }
+
 body:has(.photo-viewer[open]) { overflow: hidden; }   /* 拡大中は後ろの記事をスクロールさせない */
 
 @media (max-width: 480px) {
