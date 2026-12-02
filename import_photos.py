@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Google フォトで選んだ写真を assets/images/ に取り込む。
 
-ブラウザで写真を選ぶと assets/images/ に保存し、原稿に貼り付ける Markdown を
+ブラウザで写真を選ぶと assets/images/ に保存し（拡大用の大きい版は assets/images/large/）、原稿に貼り付ける Markdown を
 クリップボードに入れる。使うのは Google Photos Picker API で、標準ライブラリのみで動く。
 公開される画像なので、保存前に撮影日時や位置情報などのメタデータを取り除く。
 
@@ -32,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 IMAGES_DIR = ROOT / "assets" / "images"
+LARGE_IMAGES_DIR = IMAGES_DIR / "large"  # クリックで拡大したときに表示する大きい版（ファイル名は同じ）
 CONFIG_DIR = Path.home() / ".config" / "weblog-google-photos"
 CLIENT_PATH = CONFIG_DIR / "client_secret.json"
 TOKEN_PATH = CONFIG_DIR / "token.json"
@@ -43,6 +44,7 @@ API_BASE = "https://photospicker.googleapis.com/v1"
 SCOPE = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly"
 
 MAX_IMAGE_SIZE = 350  # 保存する画像の長辺の上限（ピクセル）
+LARGE_IMAGE_SIZE = 1600  # 拡大用の画像の長辺の上限（ピクセル）
 REQUEST_TIMEOUT = 60  # 秒
 AUTH_TIMEOUT = 300  # 秒
 DEFAULT_POLL_INTERVAL = 5.0  # 秒
@@ -440,16 +442,25 @@ def strip_metadata(body, content_type):
         raise PhotoImportError("メタデータを削除できなかったため、保存しませんでした。") from error
 
 
-def download_image(auth, item):
-    """写真を保存し、保存先のパスを返す。"""
-    url = f"{item['mediaFile']['baseUrl']}=w{MAX_IMAGE_SIZE}-h{MAX_IMAGE_SIZE}"
+def fetch_image(auth, item, size):
+    """長辺を size 以下にした写真を、メタデータを取り除いて (本文, 拡張子) で返す。"""
+    url = f"{item['mediaFile']['baseUrl']}=w{size}-h{size}"
     body, content_type = http_request(url, token=auth.access_token())
     extension = EXTENSIONS.get(content_type)
     if extension is None:
         raise PhotoImportError(f"対応していない形式です: {content_type}")
-    body = strip_metadata(body, content_type)
-    IMAGES_DIR.mkdir(parents=True, exist_ok=True)
-    path = IMAGES_DIR / (image_stem(item) + extension)
+    return strip_metadata(body, content_type), extension
+
+
+def download_image(auth, item):
+    """記事に載せる写真と拡大用の大きい版を保存し、記事に載せる写真のパスを返す。"""
+    body, extension = fetch_image(auth, item, MAX_IMAGE_SIZE)
+    large_body, large_extension = fetch_image(auth, item, LARGE_IMAGE_SIZE)
+    name = image_stem(item) + extension
+    LARGE_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+    if large_extension == extension:  # 同じ名前で対応づけるので、形式が違えば大きい版は置かない
+        (LARGE_IMAGES_DIR / name).write_bytes(large_body)
+    path = IMAGES_DIR / name
     path.write_bytes(body)
     return path
 

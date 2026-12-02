@@ -6,7 +6,7 @@
 - 出力先: _site/
     _site/index.html                ホーム（記事一覧）
     _site/posts/<記事タイトル>/index.html   各記事
-    _site/assets/style.css
+    _site/assets/style.css, zoom.js（写真の拡大表示）
 """
 
 import html
@@ -163,6 +163,41 @@ class PhotoCaptionsExtension(Extension):
         md.treeprocessors.register(PhotoCaptions(md), "photo_captions", 14)
 
 
+class ZoomablePhotos(Treeprocessor):
+    """拡大用の大きい版（assets/images/large/ の同じ名前のファイル）がある写真を、
+    大きい版へのリンクで囲む。クリックすると assets/zoom.js がページの上に拡大表示する。
+    """
+
+    def run(self, root):
+        for parent in list(root.iter()):
+            for i, image in enumerate(parent):
+                if image.tag != "img" or parent.tag == "a":
+                    continue
+                large = self.large_version(image.get("src", ""))
+                if large is None:
+                    continue
+                link = etree.Element("a", {"class": "photo-zoom", "href": large})
+                link.tail, image.tail = image.tail, None
+                link.append(image)
+                parent[i] = link
+
+    @staticmethod
+    def large_version(src):
+        prefix = "../../assets/images/"
+        if not src.startswith(prefix):
+            return None
+        name = urllib.parse.unquote(src[len(prefix):])
+        if "/" in name or not (ASSETS_DIR / "images" / "large" / name).is_file():
+            return None
+        return prefix + "large/" + src[len(prefix):]
+
+
+class ZoomablePhotosExtension(Extension):
+    def extendMarkdown(self, md):
+        # 写真を段落の外に出し、キャプションを付けた後に実行する
+        md.treeprocessors.register(ZoomablePhotos(md), "zoomable_photos", 13)
+
+
 def git_first_committed_at(path):
     """そのファイルの最初のコミット日時（改名も追跡する）。git 管理外・未コミットなら None。"""
     try:
@@ -200,6 +235,7 @@ def page(title, body, depth):
 <link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="{up}assets/favicon.png" type="image/png" sizes="64x64">
 <link rel="stylesheet" href="{up}assets/style.css">
+<script src="{up}assets/zoom.js" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -233,7 +269,7 @@ def build():
                 extensions=[
                     "extra", "sane_lists", "nl2br",
                     LinePerParagraphExtension(), SiteRelativeImagesExtension(),
-                    PhotoCaptionsExtension(),
+                    PhotoCaptionsExtension(), ZoomablePhotosExtension(),
                 ],
             ),
         })
