@@ -194,12 +194,12 @@ main {
   text-align: center;
 }
 
-/* クリックで拡大できる写真: リンクは写真の大きさだけにし、余白を押しても開かないようにする */
+/* クリックで拡大できる写真: リンクは写真の大きさだけにし、余白を押しても開かないようにする。カーソルは普通のリンクと同じ */
 .post-body a.photo-zoom {
   display: block;
   width: fit-content;
   margin: 0 auto;
-  cursor: zoom-in;
+  cursor: pointer;
 }
 
 /* 拡大表示（assets/zoom.js）: 暗くした画面の中央に、画面に収まる大きさで表示する */
@@ -212,7 +212,7 @@ main {
   padding: 0;
   border: none;
   background: transparent;
-  cursor: zoom-out;
+  cursor: pointer;   /* どこを押しても閉じる */
 }
 
 .photo-viewer::backdrop { background: rgba(0, 0, 0, 0.88); }
