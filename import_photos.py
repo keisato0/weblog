@@ -44,7 +44,7 @@ API_BASE = "https://photospicker.googleapis.com/v1"
 SCOPE = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly"
 
 MAX_IMAGE_SIZE = 350  # 保存する画像の長辺の上限（ピクセル）
-LARGE_IMAGE_SIZE = 1600  # 拡大用の画像の長辺の上限（ピクセル）
+LARGE_IMAGE_SIZE = 1200  # 拡大用の画像の長辺の上限（ピクセル）
 REQUEST_TIMEOUT = 60  # 秒
 AUTH_TIMEOUT = 300  # 秒
 DEFAULT_POLL_INTERVAL = 5.0  # 秒
